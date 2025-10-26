@@ -1,0 +1,554 @@
+-- Главный скрипт (LocalScript в StarterPlayerScripts)
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local TeleportService = game:GetService("TeleportService")
+
+local player = Players.LocalPlayer
+local character = player.CharacterAdded:Wait()
+local humanoid = character:WaitForChild("Humanoid")
+
+-- Создаем GUI
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "ControlGUI"
+screenGui.Parent = player:WaitForChild("PlayerGui")
+screenGui.ResetOnSpawn = false -- Важно: чтобы GUI не пропадало после смерти
+
+-- Основной фрейм (увеличиваем высоту для новой секции)
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 350, 0, 380)
+mainFrame.Position = UDim2.new(0, 10, 0, 10)
+mainFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+mainFrame.BorderSizePixel = 0
+mainFrame.ClipsDescendants = true
+mainFrame.Parent = screenGui
+
+-- Заголовок для перемещения
+local titleBar = Instance.new("Frame")
+titleBar.Size = UDim2.new(1, 0, 0, 20)
+titleBar.Position = UDim2.new(0, 0, 0, 0)
+titleBar.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+titleBar.BorderSizePixel = 0
+titleBar.Parent = mainFrame
+
+local titleText = Instance.new("TextLabel")
+titleText.Size = UDim2.new(1, 0, 1, 0)
+titleText.Position = UDim2.new(0, 0, 0, 0)
+titleText.BackgroundTransparency = 1
+titleText.TextColor3 = Color3.new(1, 1, 1)
+titleText.Text = "🎮 Панель управления (перетащи)"
+titleText.Font = Enum.Font.GothamBold
+titleText.TextSize = 11
+titleText.Parent = titleBar
+
+-- Вкладки (добавляем новую вкладку для здоровья)
+local tabsFrame = Instance.new("Frame")
+tabsFrame.Size = UDim2.new(1, 0, 0, 30)
+tabsFrame.Position = UDim2.new(0, 0, 0, 20)
+tabsFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+tabsFrame.BorderSizePixel = 0
+tabsFrame.Parent = mainFrame
+
+local basicTab = Instance.new("TextButton")
+basicTab.Size = UDim2.new(0.25, 0, 1, 0)
+basicTab.Position = UDim2.new(0, 0, 0, 0)
+basicTab.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+basicTab.TextColor3 = Color3.new(1, 1, 1)
+basicTab.Text = "Основное"
+basicTab.Font = Enum.Font.GothamBold
+basicTab.TextSize = 11
+basicTab.Parent = tabsFrame
+
+local itemsTab = Instance.new("TextButton")
+itemsTab.Size = UDim2.new(0.25, 0, 1, 0)
+itemsTab.Position = UDim2.new(0.25, 0, 0, 0)
+itemsTab.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+itemsTab.TextColor3 = Color3.new(1, 1, 1)
+itemsTab.Text = "Предметы"
+itemsTab.Font = Enum.Font.GothamBold
+itemsTab.TextSize = 11
+itemsTab.Parent = tabsFrame
+
+local healthTab = Instance.new("TextButton") -- Новая вкладка для здоровья
+healthTab.Size = UDim2.new(0.25, 0, 1, 0)
+healthTab.Position = UDim2.new(0.5, 0, 0, 0)
+healthTab.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+healthTab.TextColor3 = Color3.new(1, 1, 1)
+healthTab.Text = "Здоровье"
+healthTab.Font = Enum.Font.GothamBold
+healthTab.TextSize = 11
+healthTab.Parent = tabsFrame
+
+local teleportTab = Instance.new("TextButton")
+teleportTab.Size = UDim2.new(0.25, 0, 1, 0)
+teleportTab.Position = UDim2.new(0.75, 0, 0, 0)
+teleportTab.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+teleportTab.TextColor3 = Color3.new(1, 1, 1)
+teleportTab.Text = "Телепорт"
+teleportTab.Font = Enum.Font.GothamBold
+teleportTab.TextSize = 11
+teleportTab.Parent = tabsFrame
+
+-- Контент Основное
+local basicContent = Instance.new("Frame")
+basicContent.Size = UDim2.new(1, 0, 1, -50)
+basicContent.Position = UDim2.new(0, 0, 0, 50)
+basicContent.BackgroundTransparency = 1
+basicContent.Parent = mainFrame
+
+-- Контент Предметы
+local itemsContent = Instance.new("Frame")
+itemsContent.Size = UDim2.new(1, 0, 1, -50)
+itemsContent.Position = UDim2.new(0, 0, 0, 50)
+itemsContent.BackgroundTransparency = 1
+itemsContent.Visible = false
+itemsContent.Parent = mainFrame
+
+-- Контент Здоровье (новая секция)
+local healthContent = Instance.new("Frame")
+healthContent.Size = UDim2.new(1, 0, 1, -50)
+healthContent.Position = UDim2.new(0, 0, 0, 50)
+healthContent.BackgroundTransparency = 1
+healthContent.Visible = false
+healthContent.Parent = mainFrame
+
+-- Контент Телепорт
+local teleportContent = Instance.new("Frame")
+teleportContent.Size = UDim2.new(1, 0, 1, -50)
+teleportContent.Position = UDim2.new(0, 0, 0, 50)
+teleportContent.BackgroundTransparency = 1
+teleportContent.Visible = false
+teleportContent.Parent = mainFrame
+
+-- === ОСНОВНОЕ === --
+local speedLabel = Instance.new("TextLabel")
+speedLabel.Size = UDim2.new(1, -20, 0, 20)
+speedLabel.Position = UDim2.new(0, 10, 0, 10)
+speedLabel.BackgroundTransparency = 1
+speedLabel.TextColor3 = Color3.new(1, 1, 1)
+speedLabel.Text = "Скорость: 16"
+speedLabel.Font = Enum.Font.Gotham
+speedLabel.TextSize = 12
+speedLabel.TextXAlignment = Enum.TextXAlignment.Left
+speedLabel.Parent = basicContent
+
+local speedBox = Instance.new("TextBox")
+speedBox.Size = UDim2.new(1, -20, 0, 25)
+speedBox.Position = UDim2.new(0, 10, 0, 35)
+speedBox.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+speedBox.TextColor3 = Color3.new(1, 1, 1)
+speedBox.Text = "16"
+speedBox.PlaceholderText = "Скорость"
+speedBox.Parent = basicContent
+
+local jumpLabel = Instance.new("TextLabel")
+jumpLabel.Size = UDim2.new(1, -20, 0, 20)
+jumpLabel.Position = UDim2.new(0, 10, 0, 70)
+jumpLabel.BackgroundTransparency = 1
+jumpLabel.TextColor3 = Color3.new(1, 1, 1)
+jumpLabel.Text = "Сила прыжка: 50"
+jumpLabel.Font = Enum.Font.Gotham
+jumpLabel.TextSize = 12
+jumpLabel.TextXAlignment = Enum.TextXAlignment.Left
+jumpLabel.Parent = basicContent
+
+local jumpBox = Instance.new("TextBox")
+jumpBox.Size = UDim2.new(1, -20, 0, 25)
+jumpBox.Position = UDim2.new(0, 10, 0, 95)
+jumpBox.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+jumpBox.TextColor3 = Color3.new(1, 1, 1)
+jumpBox.Text = "50"
+jumpBox.PlaceholderText = "Сила прыжка"
+jumpBox.Parent = basicContent
+
+local flyButton = Instance.new("TextButton")
+flyButton.Size = UDim2.new(1, -20, 0, 35)
+flyButton.Position = UDim2.new(0, 10, 0, 135)
+flyButton.BackgroundColor3 = Color3.fromRGB(200, 60, 60)
+flyButton.TextColor3 = Color3.new(1, 1, 1)
+flyButton.Text = "Полет: ВЫКЛ"
+flyButton.Font = Enum.Font.GothamBold
+flyButton.TextSize = 14
+flyButton.Parent = basicContent
+
+-- === ПРЕДМЕТЫ === --
+local itemsTitle = Instance.new("TextLabel")
+itemsTitle.Size = UDim2.new(1, -20, 0, 25)
+itemsTitle.Position = UDim2.new(0, 10, 0, 10)
+itemsTitle.BackgroundTransparency = 1
+itemsTitle.TextColor3 = Color3.new(1, 1, 1)
+itemsTitle.Text = "Выберите предмет:"
+itemsTitle.Font = Enum.Font.GothamBold
+itemsTitle.TextSize = 14
+itemsTitle.TextXAlignment = Enum.TextXAlignment.Left
+itemsTitle.Parent = itemsContent
+
+-- Отталкивающий молоток
+local pushHammerButton = Instance.new("TextButton")
+pushHammerButton.Size = UDim2.new(1, -20, 0, 40)
+pushHammerButton.Position = UDim2.new(0, 10, 0, 45)
+pushHammerButton.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
+pushHammerButton.TextColor3 = Color3.new(1, 1, 1)
+pushHammerButton.Text = "Молоток отталкивания"
+pushHammerButton.Font = Enum.Font.GothamBold
+pushHammerButton.TextSize = 14
+pushHammerButton.Parent = itemsContent
+
+-- Заморозка
+local freezeGunButton = Instance.new("TextButton")
+freezeGunButton.Size = UDim2.new(1, -20, 0, 40)
+freezeGunButton.Position = UDim2.new(0, 10, 0, 95)
+freezeGunButton.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
+freezeGunButton.TextColor3 = Color3.new(1, 1, 1)
+freezeGunButton.Text = "Пушка заморозки"
+freezeGunButton.Font = Enum.Font.GothamBold
+freezeGunButton.TextSize = 14
+freezeGunButton.Parent = itemsContent
+
+local itemStatus = Instance.new("TextLabel")
+itemStatus.Size = UDim2.new(1, -20, 0, 20)
+itemStatus.Position = UDim2.new(0, 10, 0, 145)
+itemStatus.BackgroundTransparency = 1
+itemStatus.TextColor3 = Color3.new(1, 1, 1)
+itemStatus.Text = "Предмет не выбран"
+itemStatus.Font = Enum.Font.Gotham
+itemStatus.TextSize = 12
+itemStatus.TextXAlignment = Enum.TextXAlignment.Left
+itemStatus.Parent = itemsContent
+
+local instruction = Instance.new("TextLabel")
+instruction.Size = UDim2.new(1, -20, 0, 40)
+instruction.Position = UDim2.new(0, 10, 0, 170)
+instruction.BackgroundTransparency = 1
+instruction.TextColor3 = Color3.new(0.8, 0.8, 0.8)
+instruction.Text = "ЛКМ - использовать предмет\nВсе эффекты работают локально"
+instruction.Font = Enum.Font.Gotham
+instruction.TextSize = 10
+instruction.TextXAlignment = Enum.TextXAlignment.Left
+instruction.TextYAlignment = Enum.TextYAlignment.Top
+instruction.Parent = itemsContent
+
+-- === ЗДОРОВЬЕ === --
+local healthTitle = Instance.new("TextLabel")
+healthTitle.Size = UDim2.new(1, -20, 0, 25)
+healthTitle.Position = UDim2.new(0, 10, 0, 10)
+healthTitle.BackgroundTransparency = 1
+healthTitle.TextColor3 = Color3.new(1, 1, 1)
+healthTitle.Text = "Управление здоровьем:"
+healthTitle.Font = Enum.Font.GothamBold
+healthTitle.TextSize = 14
+healthTitle.TextXAlignment = Enum.TextXAlignment.Left
+healthTitle.Parent = healthContent
+
+-- Текущее здоровье
+local currentHealthLabel = Instance.new("TextLabel")
+currentHealthLabel.Size = UDim2.new(1, -20, 0, 20)
+currentHealthLabel.Position = UDim2.new(0, 10, 0, 40)
+currentHealthLabel.BackgroundTransparency = 1
+currentHealthLabel.TextColor3 = Color3.new(1, 1, 1)
+currentHealthLabel.Text = "Текущее HP: 100"
+currentHealthLabel.Font = Enum.Font.Gotham
+currentHealthLabel.TextSize = 12
+currentHealthLabel.TextXAlignment = Enum.TextXAlignment.Left
+currentHealthLabel.Parent = healthContent
+
+-- Максимальное здоровье
+local maxHealthLabel = Instance.new("TextLabel")
+maxHealthLabel.Size = UDim2.new(1, -20, 0, 20)
+maxHealthLabel.Position = UDim2.new(0, 10, 0, 65)
+maxHealthLabel.BackgroundTransparency = 1
+maxHealthLabel.TextColor3 = Color3.new(1, 1, 1)
+maxHealthLabel.Text = "Макс. HP: 100"
+maxHealthLabel.Font = Enum.Font.Gotham
+maxHealthLabel.TextSize = 12
+maxHealthLabel.TextXAlignment = Enum.TextXAlignment.Left
+maxHealthLabel.Parent = healthContent
+
+-- Установить текущее HP
+local setHealthLabel = Instance.new("TextLabel")
+setHealthLabel.Size = UDim2.new(1, -20, 0, 20)
+setHealthLabel.Position = UDim2.new(0, 10, 0, 90)
+setHealthLabel.BackgroundTransparency = 1
+setHealthLabel.TextColor3 = Color3.new(1, 1, 1)
+setHealthLabel.Text = "Установить текущее HP:"
+setHealthLabel.Font = Enum.Font.Gotham
+setHealthLabel.TextSize = 12
+setHealthLabel.TextXAlignment = Enum.TextXAlignment.Left
+setHealthLabel.Parent = healthContent
+
+local healthBox = Instance.new("TextBox")
+healthBox.Size = UDim2.new(1, -20, 0, 25)
+healthBox.Position = UDim2.new(0, 10, 0, 115)
+healthBox.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+healthBox.TextColor3 = Color3.new(1, 1, 1)
+healthBox.Text = "100"
+healthBox.PlaceholderText = "Текущее здоровье"
+healthBox.Parent = healthContent
+
+-- Установить максимальное HP
+local setMaxHealthLabel = Instance.new("TextLabel")
+setMaxHealthLabel.Size = UDim2.new(1, -20, 0, 20)
+setMaxHealthLabel.Position = UDim2.new(0, 10, 0, 150)
+setMaxHealthLabel.BackgroundTransparency = 1
+setMaxHealthLabel.TextColor3 = Color3.new(1, 1, 1)
+setMaxHealthLabel.Text = "Установить макс. HP:"
+setMaxHealthLabel.Font = Enum.Font.Gotham
+setMaxHealthLabel.TextSize = 12
+setMaxHealthLabel.TextXAlignment = Enum.TextXAlignment.Left
+setMaxHealthLabel.Parent = healthContent
+
+local maxHealthBox = Instance.new("TextBox")
+maxHealthBox.Size = UDim2.new(1, -20, 0, 25)
+maxHealthBox.Position = UDim2.new(0, 10, 0, 175)
+maxHealthBox.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+maxHealthBox.TextColor3 = Color3.new(1, 1, 1)
+maxHealthBox.Text = "100"
+maxHealthBox.PlaceholderText = "Максимальное здоровье"
+maxHealthBox.Parent = healthContent
+
+-- Бессмертие
+local godModeButton = Instance.new("TextButton")
+godModeButton.Size = UDim2.new(1, -20, 0, 35)
+godModeButton.Position = UDim2.new(0, 10, 0, 215)
+godModeButton.BackgroundColor3 = Color3.fromRGB(200, 60, 60)
+godModeButton.TextColor3 = Color3.new(1, 1, 1)
+godModeButton.Text = "Бессмертие: ВЫКЛ"
+godModeButton.Font = Enum.Font.GothamBold
+godModeButton.TextSize = 14
+godModeButton.Parent = healthContent
+
+-- Восстановить здоровье
+local healButton = Instance.new("TextButton")
+healButton.Size = UDim2.new(1, -20, 0, 35)
+healButton.Position = UDim2.new(0, 10, 0, 260)
+healButton.BackgroundColor3 = Color3.fromRGB(60, 200, 60)
+healButton.TextColor3 = Color3.new(1, 1, 1)
+healButton.Text = "Восстановить здоровье"
+healButton.Font = Enum.Font.GothamBold
+healButton.TextSize = 14
+healButton.Parent = healthContent
+
+-- === ТЕЛЕПОРТ === --
+local teleportTitle = Instance.new("TextLabel")
+teleportTitle.Size = UDim2.new(1, -20, 0, 25)
+teleportTitle.Position = UDim2.new(0, 10, 0, 10)
+teleportTitle.BackgroundTransparency = 1
+teleportTitle.TextColor3 = Color3.new(1, 1, 1)
+teleportTitle.Text = "Телепорт к игрокам:"
+teleportTitle.Font = Enum.Font.GothamBold
+teleportTitle.TextSize = 14
+teleportTitle.TextXAlignment = Enum.TextXAlignment.Left
+teleportTitle.Parent = teleportContent
+
+-- Список игроков
+local playersFrame = Instance.new("ScrollingFrame")
+playersFrame.Size = UDim2.new(1, -20, 0, 150)
+playersFrame.Position = UDim2.new(0, 10, 0, 40)
+playersFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+playersFrame.BorderSizePixel = 0
+playersFrame.ScrollBarThickness = 6
+playersFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+playersFrame.Parent = teleportContent
+
+-- Кнопка обновления списка
+local refreshButton = Instance.new("TextButton")
+refreshButton.Size = UDim2.new(1, -20, 0, 30)
+refreshButton.Position = UDim2.new(0, 10, 0, 200)
+refreshButton.BackgroundColor3 = Color3.fromRGB(0, 100, 200)
+refreshButton.TextColor3 = Color3.new(1, 1, 1)
+refreshButton.Text = "Обновить список игроков"
+refreshButton.Font = Enum.Font.GothamBold
+refreshButton.TextSize = 12
+refreshButton.Parent = teleportContent
+
+-- Статус телепорта
+local teleportStatus = Instance.new("TextLabel")
+teleportStatus.Size = UDim2.new(1, -20, 0, 20)
+teleportStatus.Position = UDim2.new(0, 10, 0, 240)
+teleportStatus.BackgroundTransparency = 1
+teleportStatus.TextColor3 = Color3.new(1, 1, 1)
+teleportStatus.Text = "Выберите игрока для телепорта"
+teleportStatus.Font = Enum.Font.Gotham
+teleportStatus.TextSize = 11
+teleportStatus.TextXAlignment = Enum.TextXAlignment.Left
+teleportStatus.Parent = teleportContent
+
+-- Переменные для систем
+local isFlying = false
+local flyConnection
+local bodyVelocity
+local bodyGyro
+local currentTool = nil
+local toolConnection = nil
+local toolModel = nil
+local isGodMode = false
+local originalMaxHealth = 100
+
+-- Переменные для перемещения GUI
+local dragging = false
+local dragInput, dragStart, startPos
+
+-- Функция для перемещения GUI
+local function updateInput(input)
+    if dragging then
+        local delta = input.Position - dragStart
+        mainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end
+
+titleBar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPos = mainFrame.Position
+        
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+titleBar.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement then
+        dragInput = input
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        updateInput(input)
+    end
+end)
+
+-- Функция переключения вкладок
+local function switchToTab(tab)
+    basicContent.Visible = false
+    itemsContent.Visible = false
+    healthContent.Visible = false
+    teleportContent.Visible = false
+    
+    basicTab.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    itemsTab.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    healthTab.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    teleportTab.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    
+    if tab == "basic" then
+        basicContent.Visible = true
+        basicTab.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+    elseif tab == "items" then
+        itemsContent.Visible = true
+        itemsTab.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+    elseif tab == "health" then
+        healthContent.Visible = true
+        healthTab.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+        updateHealthDisplay()
+    elseif tab == "teleport" then
+        teleportContent.Visible = true
+        teleportTab.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+        updatePlayersList()
+    end
+end
+
+-- Функция обновления отображения здоровья
+local function updateHealthDisplay()
+    if character and character:FindFirstChild("Humanoid") then
+        local humanoid = character.Humanoid
+        currentHealthLabel.Text = "Текущее HP: " .. math.floor(humanoid.Health)
+        maxHealthLabel.Text = "Макс. HP: " .. math.floor(humanoid.MaxHealth)
+        healthBox.Text = tostring(math.floor(humanoid.Health))
+        maxHealthBox.Text = tostring(math.floor(humanoid.MaxHealth))
+    end
+end
+
+-- Функция установки здоровья
+local function setHealth()
+    if character and character:FindFirstChild("Humanoid") then
+        local newHealth = tonumber(healthBox.Text)
+        if newHealth then
+            character.Humanoid.Health = math.max(0, math.min(newHealth, character.Humanoid.MaxHealth))
+            updateHealthDisplay()
+        end
+    end
+end
+
+-- Функция установки максимального здоровья
+local function setMaxHealth()
+    if character and character:FindFirstChild("Humanoid") then
+        local newMaxHealth = tonumber(maxHealthBox.Text)
+        if newMaxHealth and newMaxHealth > 0 then
+            character.Humanoid.MaxHealth = newMaxHealth
+            -- Автоматически восстанавливаем здоровье до нового максимума
+            if character.Humanoid.Health > newMaxHealth then
+                character.Humanoid.Health = newMaxHealth
+            end
+            updateHealthDisplay()
+        end
+    end
+end
+
+-- Функция переключения бессмертия
+local function toggleGodMode()
+    isGodMode = not isGodMode
+    
+    if character and character:FindFirstChild("Humanoid") then
+        if isGodMode then
+            godModeButton.BackgroundColor3 = Color3.fromRGB(60, 200, 60)
+            godModeButton.Text = "Бессмертие: ВКЛ"
+            character.Humanoid.MaxHealth = math.huge
+            character.Humanoid.Health = math.huge
+        else
+            godModeButton.BackgroundColor3 = Color3.fromRGB(200, 60, 60)
+            godModeButton.Text = "Бессмертие: ВЫКЛ"
+            character.Humanoid.MaxHealth = originalMaxHealth
+            character.Humanoid.Health = originalMaxHealth
+        end
+        updateHealthDisplay()
+    end
+end
+
+-- Функция восстановления здоровья
+local function healCharacter()
+    if character and character:FindFirstChild("Humanoid") then
+        character.Humanoid.Health = character.Humanoid.MaxHealth
+        updateHealthDisplay()
+        
+        -- Визуальный эффект лечения
+        local healEffect = Instance.new("Part")
+        healEffect.Size = Vector3.new(5, 5, 5)
+        healEffect.BrickColor = BrickColor.new("Bright green")
+        healEffect.Material = Enum.Material.Neon
+        healEffect.Transparency = 0.7
+        healEffect.CFrame = character.HumanoidRootPart.CFrame
+        healEffect.Anchored = true
+        healEffect.CanCollide = false
+        healEffect.Parent = workspace
+        
+        local tweenInfo = TweenInfo.new(1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+        local tween = TweenService:Create(healEffect, tweenInfo, {
+            Transparency = 1,
+            Size = Vector3.new(0.1, 0.1, 0.1)
+        })
+        tween:Play()
+        
+        game:GetService("Debris"):AddItem(healEffect, 1.5)
+    end
+end
+
+-- Функция обновления списка игроков
+local function updatePlayersList()
+    -- Очищаем старый список
+    for _, child in ipairs(playersFrame:GetChildren()) do
+        if child:IsA("TextButton") then
+            child:Destroy()
+        end
+    end
+    
+    local players = Players:GetPlayers()
+    local yPosition = 0
+    
+    for _, targetPlayer in ipairs(players) do
+        if targetPlayer ~= player then
+         
